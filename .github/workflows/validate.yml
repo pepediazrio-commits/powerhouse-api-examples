@@ -1,0 +1,45 @@
+name: Validate examples
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate cURL example
+        run: bash -n curl/get-picks.sh
+
+      - name: Validate Node.js example
+        run: node --check node/get-picks.mjs
+
+      - name: Validate Python example
+        run: python -c "compile(open('python/get_picks.py', encoding='utf-8').read(), 'python/get_picks.py', 'exec')"
+
+      - name: Reject committed credentials
+        run: |
+          if grep -R -E 'ph_(live|test)_[A-Za-z0-9]{16,}' \
+            --exclude-dir=.git \
+            --exclude=.env.example \
+            .; then
+            echo "Potential API credential detected"
+            exit 1
+          fi
