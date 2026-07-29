@@ -55,6 +55,17 @@ python python/get_picks.py
 
 Each example requests a small page of upcoming Soccer records, prints the response data, and retains the response `requestId` for operational investigation. Change the filters only to values enabled by your customer licence.
 
+### Postman
+
+Import both files from the [`postman`](postman) directory:
+
+1. `PowerHouse Enterprise API.postman_collection.json`
+2. `PowerHouse Enterprise.postman_environment.json`
+
+Select the imported **PowerHouse Enterprise** environment, set `apiKey` to the server-only key issued during onboarding, and begin with **Service → Health check** followed by **Service → View licensed account**. The first list request stores a returned `pickId` and `nextCursor` for the subsequent examples.
+
+The environment file deliberately contains no credential. Do not sync a populated API key into a public Postman workspace.
+
 ## API behavior
 
 - Base URL: `https://www.powerhouseaffiliates.com/api/v1`

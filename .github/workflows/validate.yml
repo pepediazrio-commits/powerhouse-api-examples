@@ -34,6 +34,11 @@ jobs:
       - name: Validate Python example
         run: python -c "compile(open('python/get_picks.py', encoding='utf-8').read(), 'python/get_picks.py', 'exec')"
 
+      - name: Validate Postman assets
+        run: |
+          node -e "const fs=require('fs'); const collection=JSON.parse(fs.readFileSync('postman/PowerHouse Enterprise API.postman_collection.json','utf8')); if(collection.info.schema!=='https://schema.getpostman.com/json/collection/v2.1.0/collection.json') throw new Error('Unsupported Postman collection schema'); if(!Array.isArray(collection.item)||collection.item.length===0) throw new Error('Postman collection has no requests');"
+          node -e "const fs=require('fs'); const environment=JSON.parse(fs.readFileSync('postman/PowerHouse Enterprise.postman_environment.json','utf8')); const apiKey=environment.values.find(item=>item.key==='apiKey'); if(!apiKey||apiKey.value!=='') throw new Error('Postman environment must not contain a credential');"
+
       - name: Reject committed credentials
         run: |
           if grep -R -E 'ph_(live|test)_[A-Za-z0-9]{16,}' \
