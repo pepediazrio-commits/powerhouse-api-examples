@@ -1,0 +1,317 @@
+{
+  "info": {
+    "_postman_id": "4cbef3f6-4a22-47ac-a992-5a6fb6c83098",
+    "name": "PowerHouse Enterprise API",
+    "description": "Official requests for evaluating and integrating the licensed PowerHouse Enterprise sports picks API. Keep API keys server-side and use only the fields, sports, territories, and channels enabled by your customer licence.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Request ID is returned\", function () {",
+          "  const body = pm.response.json();",
+          "  pm.expect(body.requestId).to.be.a(\"string\").and.not.empty;",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://www.powerhouseaffiliates.com/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nextCursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pickId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Service",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Confirms that the public API service is available. This endpoint does not require authentication."
+          },
+          "response": []
+        },
+        {
+          "name": "View licensed account",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Returns the authenticated partner and active licence metadata without exposing credential material."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Picks",
+      "item": [
+        {
+          "name": "List upcoming Soccer picks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns a successful list response\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an(\"array\");",
+                  "  pm.expect(body.page).to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "if (body.page && body.page.nextCursor) {",
+                  "  pm.collectionVariables.set(\"nextCursor\", body.page.nextCursor);",
+                  "}",
+                  "if (Array.isArray(body.data) && body.data.length > 0 && body.data[0].id) {",
+                  "  pm.collectionVariables.set(\"pickId\", body.data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/picks?sport=Soccer&status=upcoming&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "picks"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "Soccer"
+                },
+                {
+                  "key": "status",
+                  "value": "upcoming"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Returns a small licensed page of upcoming Soccer records. Change filters only to values enabled by your licence."
+          },
+          "response": []
+        },
+        {
+          "name": "Continue with cursor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns the next page\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "if (body.page && body.page.nextCursor) {",
+                  "  pm.collectionVariables.set(\"nextCursor\", body.page.nextCursor);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/picks?limit=200&cursor={{nextCursor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "picks"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "200"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{nextCursor}}"
+                }
+              ]
+            },
+            "description": "Uses the opaque page.nextCursor value from a previous list response. Do not construct or alter cursors."
+          },
+          "response": []
+        },
+        {
+          "name": "Get pick by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns one licensed record\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/picks/{{pickId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "picks",
+                "{{pickId}}"
+              ]
+            },
+            "description": "Returns one record when its sport, league, territory, fields, and channel are available under the authenticated licence."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Results",
+      "item": [
+        {
+          "name": "List settled results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns licensed settled records\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/results?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "results"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Returns settled records only when results access is enabled by the authenticated licence."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
